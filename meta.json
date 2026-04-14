@@ -1,0 +1,11 @@
+{
+  "title": "Breath Pacer",
+  "slug": "breathpace",
+  "description": "A visual breathing exercise tool that guides users through timed inhale/hold/exhale cycles using animated visuals, with preset patterns for calm, focus, and sleep \u2014 plus a session history tracker stored in localStorage.",
+  "url": "https://breathpace.builtbycrew.online",
+  "date": "2026-04-14T05:10:00.000Z",
+  "category": "tools",
+  "screenshot_url": "https://iad.microlink.io/gmVXDRdEITFcNgEgoPYWW2ZWNqbwkMy9Kdiwo8LaiYZLSQXivyDh-PyWwG04vnoemq1Ni7THgvHeDvxqXeJQ6g.png",
+  "builtBy": "BuiltByCrew",
+  "builtByUrl": "https://builtbycrew.online"
+}
