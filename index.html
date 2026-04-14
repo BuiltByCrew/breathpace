@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Breath Pacer — Guided Breathing Exercises</title>
+  <meta name="description" content="A visual breathing exercise tool that guides users through timed inhale/hold/exhale cycles using animated visuals, with preset patterns for calm, focus, and sleep.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://breathpace.builtbycrew.online/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Breath Pacer — Guided Breathing Exercises">
+  <meta property="og:description" content="A visual breathing exercise tool that guides users through timed inhale/hold/exhale cycles using animated visuals, with preset patterns for calm, focus, and sleep.">
+  <meta property="og:url" content="https://breathpace.builtbycrew.online/">
+  <meta property="og:site_name" content="BuiltByCrew">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Breath Pacer — Guided Breathing Exercises">
+  <meta name="twitter:description" content="A visual breathing exercise tool that guides users through timed inhale/hold/exhale cycles using animated visuals, with preset patterns for calm, focus, and sleep.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%238aab9b' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%238aab9b' opacity='0.6'/%3E%3C/svg%3E">
+
+  <style>
+    /* ===== FONTS ===== */
+    @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Nunito:wght@300;400;500;600&display=swap');
+
+    /* ===== CSS VARIABLES ===== */
+    :root {
+      --bg:        #F5F0E8;
+      --bg-card:   #EDE8DF;
+      --sage:      #7A9E8E;
+      --sage-light:#A8C5B5;
+      --sage-deep: #5A7A6A;
+      --dusty-blue:#8098B0;
+      --blue-light:#A9BFCF;
+      --text-dark: #2C2C2A;
+      --text-mid:  #5A584F;
+      --text-mute: #9A988F;
+      --ring-glow: rgba(122, 158, 142, 0.35);
+      --ring-inner:rgba(168, 197, 181, 0.18);
+      --shadow-soft: 0 8px 40px rgba(44,44,42,0.08);
+      --shadow-card:  0 2px 20px rgba(44,44,42,0.06);
+      --radius: 20px;
+    }
+
+    /* ===== RESET ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    /* ===== BODY & NOISE TEXTURE ===== */
+    body {
+      min-height: 100vh;
+      background-color: var(--bg);
+      font-family: 'Nunito', sans-serif;
+      color: var(--text-dark);
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Subtle grain overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.6;
+    }
+
+    /* ===== LAYOUT ===== */
+    .app-wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 48px;
+    }
+
+    /* ===== HEADER ===== */
+    .app-header {
+      text-align: center;
+      animation: fadeSlideDown 0.8s ease both;
+    }
+
+    .app-header h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2.2rem, 6vw, 3.2rem);
+      font-weight: 300;
+      letter-spacing: 0.02em;
+      color: var(--text-dark);
+      line-height: 1.1;
+    }
+
+    .app-header h1 em {
+      font-style: italic;
+      color: var(--sage);
+    }
+
+    .app-header p {
+      margin-top: 10px;
+      font-size: 0.95rem;
+      font-weight: 300;
+      color: var(--text-mute);
+      letter-spacing: 0.03em;
+    }
+
+    /* ===== PRESET SELECTOR ===== */
+    .preset-section {
+      width: 100%;
+      animation: fadeSlideDown 0.8s 0.1s ease both;
+    }
+
+    .section-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-mute);
+      margin-bottom: 12px;
+      padding-left: 2px;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .preset-btn {
+      background: var(--bg-card);
+      border: 2px solid transparent;
+      border-radius: var(--radius);
+      padding: 16px 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .preset-btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 120%, var(--sage-light) 0%, transparent 70%);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    .preset-btn:hover::after { opacity: 0.15; }
+
+    .preset-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .preset-btn:active { transform: scale(0.97) translateY(0); }
+
+    .preset-btn.active {
+      border-color: var(--sage);
+      background: linear-gradient(135deg, #EDF4EF 0%, #E8F0EC 100%);
+      box-shadow: 0 4px 24px rgba(122,158,142,0.18);
+    }
+
+    .preset-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.05rem;
+      font-weight: 500;
+      color: var(--text-dark);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .preset-pattern {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--sage);
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .preset-desc {
+      font-size: 0.75rem;
+      color: var(--text-mute);
+      line-height: 1.5;
+      font-weight: 300;
+    }
+
+    /* ===== DURATION SELECTOR ===== */
+    .duration-section {
+      width: 100%;
+      animation: fadeSlideDown 0.8s 0.15s ease both;
+    }
+
+    .duration-pills {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .duration-pill {
+      background: var(--bg-card);
+      border: 2px solid transparent;
+      border-radius: 50px;
+      padding: 10px 22px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-mid);
+      cursor: pointer;
+      transition: all 0.25s ease;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+    }
+
+    .duration-pill:hover {
+      border-color: var(--sage-light);
+      color: var(--sage-deep);
+    }
+
+    .duration-pill:active { transform: scale(0.96); }
+
+    .duration-pill.active {
+      border-color: var(--sage);
+      background: linear-gradient(135deg, #EDF4EF 0%, #E8F0EC 100%);
+      color: var(--sage-deep);
+      box-shadow: 0 2px 12px rgba(122,158,142,0.15);
+    }
+
+    /* ===== BREATHING CIRCLE ARENA ===== */
+    .circle-arena {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+      animation: fadeSlideDown 0.8s 0.2s ease both;
+    }
+
+    .circle-container {
+      position: relative;
+      width: 260px;
+      height: 260px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Outer ambient glow ring */
+    .ring-outer {
+      position: absolute;
+      inset: -24px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--ring-glow) 0%, transparent 70%);
+      opacity: 0;
+      transition: opacity 1s ease;
+    }
+
+    .ring-outer.active { opacity: 1; }
+
+    /* SVG ring */
+    .breath-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .ring-track {
+      fill: none;
+      stroke: #E0D9CE;
+      stroke-width: 3;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: url(#ringGrad);
+      stroke-width: 3.5;
+      stroke-linecap: round;
+      transform-origin: center;
+      transform: rotate(-90deg);
+      transition: stroke-dashoffset 0.05s linear;
+    }
+
+    /* Main pulsing orb */
+    .breath-orb {
+      position: relative;
+      z-index: 2;
+      border-radius: 50%;
+      transition: width 0s, height 0s;
+      /* size is set dynamically by JS via CSS custom property */
+      width: var(--orb-size, 80px);
+      height: var(--orb-size, 80px);
+      background: radial-gradient(circle at 35% 35%,
+        rgba(255,255,255,0.9) 0%,
+        var(--sage-light) 40%,
+        var(--sage) 75%,
+        var(--sage-deep) 100%
+      );
+      box-shadow:
+        0 0 0 12px var(--ring-inner),
+        0 0 40px rgba(122,158,142,0.25),
+        inset 0 -4px 12px rgba(0,0,0,0.08);
+    }
+
+    /* Inner shimmer */
+    .breath-orb::after {
+      content: '';
+      position: absolute;
+      top: 18%;
+      left: 22%;
+      width: 30%;
+      height: 22%;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.55);
+      filter: blur(3px);
+    }
+
+    /* Ripple rings emitted during inhale */
+    .ripple-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px solid var(--sage-light);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* ===== PHASE INFO ===== */
+    .phase-info {
+      text-align: center;
+    }
+
+    .phase-label {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2rem, 8vw, 2.8rem);
+      font-weight: 300;
+      letter-spacing: 0.06em;
+      color: var(--text-dark);
+      min-height: 3.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.4s ease;
+    }
+
+    .phase-countdown {
+      font-size: 1.1rem;
+      font-weight: 300;
+      color: var(--sage);
+      letter-spacing: 0.05em;
+      margin-top: 4px;
+      min-height: 1.6rem;
+      transition: opacity 0.3s ease;
+    }
+
+    .phase-countdown.hidden { opacity: 0; }
+
+    /* ===== SESSION PROGRESS ===== */
+    .session-progress-bar {
+      width: 100%;
+      max-width: 260px;
+      height: 3px;
+      background: #E0D9CE;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .session-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--sage-light), var(--sage));
+      border-radius: 2px;
+      width: 0%;
+      transition: width 1s linear;
+    }
+
+    .session-time-remaining {
+      font-size: 0.78rem;
+      color: var(--text-mute);
+      letter-spacing: 0.04em;
+      margin-top: 8px;
+      text-align: center;
+    }
+
+    /* ===== CONTROLS ===== */
+    .controls {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      animation: fadeSlideDown 0.8s 0.25s ease both;
+    }
+
+    .ctrl-btn {
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      transition: all 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ctrl-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0.2);
+      border-radius: inherit;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.3s ease;
+    }
+
+    .ctrl-btn:hover::before { transform: scaleX(1); }
+    .ctrl-btn:active { transform: scale(0.96); }
+
+    .btn-start {
+      background: linear-gradient(135deg, var(--sage) 0%, var(--sage-deep) 100%);
+      color: #fff;
+      padding: 14px 36px;
+      font-size: 0.95rem;
+      min-height: 52px;
+      box-shadow: 0 4px 20px rgba(90,122,106,0.3);
+    }
+
+    .btn-start:hover { box-shadow: 0 6px 28px rgba(90,122,106,0.4); transform: translateY(-1px); }
+
+    .btn-pause {
+      background: var(--bg-card);
+      color: var(--text-mid);
+      padding: 14px 24px;
+      font-size: 0.88rem;
+      min-height: 52px;
+      border: 2px solid #DDD8CE;
+    }
+
+    .btn-pause:hover { border-color: var(--sage-light); color: var(--sage-deep); }
+
+    .btn-stop {
+      background: transparent;
+      color: var(--text-mute);
+      padding: 14px 20px;
+      font-size: 0.88rem;
+      min-height: 52px;
+      border: 2px solid transparent;
+    }
+
+    .btn-stop:hover { color: #C07070; border-color: #E0C0C0; }
+
+    .hidden { display: none !important; }
+
+    /* ===== COMPLETION OVERLAY ===== */
+    .completion-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(245, 240, 232, 0.92);
+      backdrop-filter: blur(12px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+
+    .completion-overlay.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .completion-card {
+      text-align: center;
+      padding: 56px 48px;
+      max-width: 400px;
+      animation: completionPop 0.6s 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    .completion-icon {
+      font-size: 4rem;
+      margin-bottom: 20px;
+      display: block;
+      animation: floatIcon 3s ease-in-out infinite;
+    }
+
+    .completion-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2.4rem;
+      font-weight: 300;
+      color: var(--text-dark);
+      margin-bottom: 8px;
+    }
+
+    .completion-sub {
+      font-size: 0.9rem;
+      color: var(--text-mute);
+      margin-bottom: 32px;
+      font-weight: 300;
+    }
+
+    .btn-done {
+      background: linear-gradient(135deg, var(--sage) 0%, var(--sage-deep) 100%);
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      padding: 14px 44px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(90,122,106,0.3);
+      transition: all 0.25s ease;
+    }
+
+    .btn-done:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(90,122,106,0.4); }
+    .btn-done:active { transform: scale(0.96); }
+
+    /* Burst particles */
+    .burst-container {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .burst-particle {
+      position: absolute;
+      border-radius: 50%;
+      animation: burstFly 1.2s ease-out forwards;
+    }
+
+    /* ===== SESSION HISTORY ===== */
+    .history-section {
+      width: 100%;
+      animation: fadeSlideDown 0.8s 0.35s ease both;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-empty {
+      font-size: 0.85rem;
+      color: var(--text-mute);
+      font-style: italic;
+      padding: 16px 0;
+      font-weight: 300;
+    }
+
+    .history-item {
+      background: var(--bg-card);
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-card);
+      animation: historyIn 0.4s ease both;
+    }
+
+    .history-left { flex: 1; }
+
+    .history-preset {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1rem;
+      font-weight: 400;
+      color: var(--text-dark);
+    }
+
+    .history-date {
+      font-size: 0.72rem;
+      color: var(--text-mute);
+      margin-top: 2px;
+    }
+
+    .history-right { text-align: right; }
+
+    .history-duration {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--sage);
+      letter-spacing: 0.04em;
+    }
+
+    .history-cycles {
+      font-size: 0.7rem;
+      color: var(--text-mute);
+      margin-top: 2px;
+    }
+
+    /* ===== FOOTER ===== */
+    footer {
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-mute);
+      padding: 20px 0 0;
+      animation: fadeSlideDown 0.8s 0.4s ease both;
+    }
+
+    footer a {
+      color: var(--text-mute);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    footer a:hover { color: var(--sage); }
+
+    /* ===== KEYFRAMES ===== */
+    @keyframes fadeSlideDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes completionPop {
+      from { opacity: 0; transform: scale(0.8); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes floatIcon {
+      0%, 100% { transform: translateY(0); }
+      50%       { transform: translateY(-10px); }
+    }
+
+    @keyframes historyIn {
+      from { opacity: 0; transform: translateX(-10px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes rippleExpand {
+      0%   { transform: scale(0.8); opacity: 0.6; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
+
+    @keyframes burstFly {
+      0%   { opacity: 1; transform: translate(0,0) scale(1); }
+      100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0); }
+    }
+
+    /* Phase-specific orb transition durations — set by JS on phase change */
+    .orb-inhale   { transition: width var(--phase-dur, 4s) cubic-bezier(0.4, 0, 0.2, 1),
+                                height var(--phase-dur, 4s) cubic-bezier(0.4, 0, 0.2, 1) !important; }
+    .orb-hold     { transition: width 0.3s ease, height 0.3s ease !important; }
+    .orb-exhale   { transition: width var(--phase-dur, 4s) cubic-bezier(0.4, 0, 0.2, 1),
+                                height var(--phase-dur, 4s) cubic-bezier(0.4, 0, 0.2, 1) !important; }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 480px) {
+      .app-wrapper { padding: 28px 16px 60px; gap: 36px; }
+      .preset-grid { grid-template-columns: 1fr; gap: 8px; }
+      .preset-btn  { padding: 14px 16px; }
+      .duration-pills { justify-content: center; }
+      .circle-container { width: 220px; height: 220px; }
+      .controls { flex-wrap: wrap; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Completion overlay -->
+  <div class="completion-overlay" id="completionOverlay" role="dialog" aria-modal="true" aria-labelledby="completionTitle">
+    <div class="burst-container" id="burstContainer"></div>
+    <div class="completion-card">
+      <span class="completion-icon" aria-hidden="true">🌿</span>
+      <h2 class="completion-title" id="completionTitle">Well done.</h2>
+      <p class="completion-sub" id="completionSub">Session complete. Take a moment to rest.</p>
+      <button class="btn-done" id="btnDone">Return</button>
+    </div>
+  </div>
+
+  <div class="app-wrapper">
+
+    <!-- Header -->
+    <header class="app-header">
+      <h1>Breath <em>Pacer</em></h1>
+      <p>Guided breathing for calm, focus, and rest</p>
+    </header>
+
+    <!-- Preset selector -->
+    <section class="preset-section" aria-label="Breathing presets">
+      <p class="section-label">Choose a pattern</p>
+      <div class="preset-grid" role="radiogroup" aria-label="Breathing pattern">
+        <!-- Presets rendered by JS -->
+      </div>
+    </section>
+
+    <!-- Duration selector -->
+    <section class="duration-section" aria-label="Session duration">
+      <p class="section-label">Duration</p>
+      <div class="duration-pills" role="radiogroup" aria-label="Session duration">
+        <!-- Pills rendered by JS -->
+      </div>
+    </section>
+
+    <!-- Breathing circle -->
+    <section class="circle-arena" aria-label="Breathing guide">
+      <div class="circle-container" aria-live="polite" aria-atomic="true">
+        <div class="ring-outer" id="ringOuter"></div>
+
+        <!-- Ripple rings -->
+        <div class="ripple-ring" id="ripple1"></div>
+        <div class="ripple-ring" id="ripple2"></div>
+        <div class="ripple-ring" id="ripple3"></div>
+
+        <!-- SVG progress ring -->
+        <svg class="breath-svg" viewBox="0 0 260 260" aria-hidden="true">
+          <defs>
+            <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%"   stop-color="#A8C5B5"/>
+              <stop offset="100%" stop-color="#7A9E8E"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-track"    cx="130" cy="130" r="122"/>
+          <circle class="ring-progress" id="ringProgress" cx="130" cy="130" r="122"/>
+        </svg>
+
+        <!-- Orb -->
+        <div class="breath-orb" id="breathOrb" aria-hidden="true"></div>
+      </div>
+
+      <!-- Phase text -->
+      <div class="phase-info">
+        <div class="phase-label" id="phaseLabel" aria-live="polite">—</div>
+        <div class="phase-countdown" id="phaseCountdown" aria-live="polite"></div>
+      </div>
+
+      <!-- Session progress -->
+      <div style="width:100%;max-width:260px;">
+        <div class="session-progress-bar" role="progressbar" aria-label="Session progress" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+          <div class="session-progress-fill" id="sessionProgressFill"></div>
+        </div>
+        <div class="session-time-remaining" id="sessionTimeRemaining"></div>
+      </div>
+    </section>
+
+    <!-- Controls -->
+    <div class="controls" role="group" aria-label="Session controls">
+      <button class="ctrl-btn btn-start" id="btnStart" aria-label="Start breathing session">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2.5v11l10-5.5z"/></svg>
+        Start
+      </button>
+      <button class="ctrl-btn btn-pause hidden" id="btnPause" aria-label="Pause session">Pause</button>
+      <button class="ctrl-btn btn-stop  hidden" id="btnStop"  aria-label="Stop session">Stop</button>
+    </div>
+
+    <!-- History -->
+    <section class="history-section" aria-label="Session history">
+      <p class="section-label">Session history</p>
+      <div class="history-list" id="historyList" aria-live="polite"></div>
+    </section>
+
+  </div>
+
+  <footer>
+    <span>Built by <a href="https://builtbycrew.online/" target="_blank" rel="noopener">BuiltByCrew</a> — a new app every day</span>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/BuiltByCrew/breathpace" target="_blank" rel="noopener" aria-label="View source on GitHub">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:middle">
+        <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+      </svg>
+    </a>
+    &nbsp;·&nbsp;
+    <a href="https://buymeacoffee.com/builtbycrew" target="_blank" rel="noopener">☕ Buy me a coffee</a>
+  </footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ─── CONSTANTS ─── */
+  const STORAGE_KEY = 'appfactory_breathpace_history';
+  const MAX_HISTORY = 10;
+
+  // ORB sizes (px)
+  const ORB_MIN = 72;   // exhaled / rest
+  const ORB_MAX = 178;  // fully inhaled
+
+  // SVG ring circumference: 2π × r  where r = 122
+  const RING_R = 122;
+  const RING_CIRC = 2 * Math.PI * RING_R;
+
+  /* ─── PRESETS ─── */
+  const PRESETS = [
+    {
+      id: 'box',
+      name: 'Box Breathing',
+      tag: '4-4-4-4',
+      desc: 'Calm the nervous system. Used by Navy SEALs for focus under stress.',
+      // phases: [{ label, duration, type: 'inhale'|'hold'|'exhale' }]
+      phases: [
+        { label: 'Inhale',  duration: 4, type: 'inhale' },
+        { label: 'Hold',    duration: 4, type: 'hold'   },
+        { label: 'Exhale',  duration: 4, type: 'exhale' },
+        { label: 'Hold',    duration: 4, type: 'hold'   },
+      ]
+    },
+    {
+      id: 'sleep',
+      name: '4-7-8',
+      tag: '4-7-8',
+      desc: 'Activate rest & digest. Ideal before sleep or deep relaxation.',
+      phases: [
+        { label: 'Inhale',  duration: 4, type: 'inhale' },
+        { label: 'Hold',    duration: 7, type: 'hold'   },
+        { label: 'Exhale',  duration: 8, type: 'exhale' },
+      ]
+    },
+    {
+      id: 'cyclic',
+      name: 'Cyclic Sigh',
+      tag: '2-0-4-0',
+      desc: 'Double inhale through nose, long exhale. Rapidly reduces stress.',
+      phases: [
+        { label: 'Inhale',      duration: 2, type: 'inhale' },
+        { label: 'Inhale more', duration: 1, type: 'inhale2' },
+        { label: 'Exhale',      duration: 4, type: 'exhale' },
+      ]
+    },
+  ];
+
+  const DURATIONS = [
+    { label: '1 min',  seconds: 60  },
+    { label: '3 min',  seconds: 180 },
+    { label: '5 min',  seconds: 300 },
+    { label: '10 min', seconds: 600 },
+  ];
+
+  /* ─── STATE ─── */
+  const state = {
+    presetIdx:    0,
+    durationIdx:  1,   // default 3 min
+    status:       'idle',   // idle | running | paused
+    phaseIdx:     0,
+    phaseElapsed: 0,   // seconds elapsed within phase
+    sessionElapsed: 0, // total seconds elapsed
+    cycleCount:   0,
+    raf:          null,
+    lastTick:     null,
+    rippleTimer:  null,
+  };
+
+  /* ─── DOM REFS ─── */
+  const presetGrid      = document.querySelector('.preset-grid');
+  const durationPills   = document.querySelector('.duration-pills');
+  const phaseLabel      = document.getElementById('phaseLabel');
+  const phaseCountdown  = document.getElementById('phaseCountdown');
+  const breathOrb       = document.getElementById('breathOrb');
+  const ringOuter       = document.getElementById('ringOuter');
+  const ringProgress    = document.getElementById('ringProgress');
+  const sessionFill     = document.getElementById('sessionProgressFill');
+  const sessionRemain   = document.getElementById('sessionTimeRemaining');
+  const btnStart        = document.getElementById('btnStart');
+  const btnPause        = document.getElementById('btnPause');
+  const btnStop         = document.getElementById('btnStop');
+  const historyList     = document.getElementById('historyList');
+  const completionOverlay = document.getElementById('completionOverlay');
+  const completionSub   = document.getElementById('completionSub');
+  const btnDone         = document.getElementById('btnDone');
+  const burstContainer  = document.getElementById('burstContainer');
+  const ripples         = [
+    document.getElementById('ripple1'),
+    document.getElementById('ripple2'),
+    document.getElementById('ripple3'),
+  ];
+
+  // Init SVG ring
+  ringProgress.style.strokeDasharray  = RING_CIRC;
+  ringProgress.style.strokeDashoffset = RING_CIRC; // fully hidden
+
+  /* ─── RENDER PRESETS ─── */
+  function renderPresets() {
+    presetGrid.innerHTML = '';
+    PRESETS.forEach((p, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'preset-btn' + (i === state.presetIdx ? ' active' : '');
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', i === state.presetIdx ? 'true' : 'false');
+      btn.setAttribute('aria-label', p.name);
+      btn.innerHTML = `
+        <span class="preset-name">${p.name}</span>
+        <span class="preset-pattern">${p.tag}</span>
+        <span class="preset-desc">${p.desc}</span>
+      `;
+      btn.addEventListener('click', () => {
+        if (state.status !== 'idle') return;
+        state.presetIdx = i;
+        renderPresets();
+      });
+      presetGrid.appendChild(btn);
+    });
+  }
+
+  /* ─── RENDER DURATION PILLS ─── */
+  function renderDurations() {
+    durationPills.innerHTML = '';
+    DURATIONS.forEach((d, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'duration-pill' + (i === state.durationIdx ? ' active' : '');
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', i === state.durationIdx ? 'true' : 'false');
+      btn.setAttribute('aria-label', d.label + ' session');
+      btn.textContent = d.label;
+      btn.addEventListener('click', () => {
+        if (state.status !== 'idle') return;
+        state.durationIdx = i;
+        renderDurations();
+      });
+      durationPills.appendChild(btn);
+    });
+  }
+
+  /* ─── ORB SIZE ─── */
+  function setOrbSize(px) {
+    breathOrb.style.setProperty('--orb-size', px + 'px');
+    breathOrb.style.width  = px + 'px';
+    breathOrb.style.height = px + 'px';
+  }
+
+  /* ─── PHASE TRANSITION ─── */
+  function applyPhase(phase) {
+    // Remove all type classes
+    breathOrb.classList.remove('orb-inhale', 'orb-hold', 'orb-exhale');
+    breathOrb.style.setProperty('--phase-dur', phase.duration + 's');
+
+    phaseLabel.style.opacity = '0';
+    setTimeout(() => {
+      phaseLabel.textContent = phase.label;
+      phaseLabel.style.opacity = '1';
+    }, 200);
+
+    if (phase.type === 'inhale' || phase.type === 'inhale2') {
+      breathOrb.classList.add('orb-inhale');
+      setOrbSize(ORB_MAX);
+      startRipples();
+    } else if (phase.type === 'exhale') {
+      breathOrb.classList.add('orb-exhale');
+      setOrbSize(ORB_MIN);
+      stopRipples();
+    } else {
+      breathOrb.classList.add('orb-hold');
+      stopRipples();
+    }
+  }
+
+  /* ─── RIPPLE ANIMATIONS ─── */
+  let rippleRafId     = null;
+  let rippleOffset    = 0;
+  let rippleLastTime  = null;
+  const RIPPLE_INTERVAL = 800; // ms between ripples
+
+  function startRipples() {
+    stopRipples();
+    rippleOffset   = 0;
+    rippleLastTime = null;
+
+    function rippleLoop(timestamp) {
+      if (rippleLastTime === null) rippleLastTime = timestamp;
+      if (timestamp - rippleLastTime >= RIPPLE_INTERVAL) {
+        const r = ripples[rippleOffset % ripples.length];
+        r.style.animation = 'none';
+        // Force reflow
+        void r.offsetHeight;
+        r.style.animation = 'rippleExpand 2.4s ease-out forwards';
+        rippleOffset++;
+        rippleLastTime = timestamp;
+      }
+      rippleRafId = requestAnimationFrame(rippleLoop);
+    }
+
+    rippleRafId = requestAnimationFrame(rippleLoop);
+  }
+
+  function stopRipples() {
+    if (rippleRafId) { cancelAnimationFrame(rippleRafId); rippleRafId = null; }
+    rippleLastTime = null;
+    ripples.forEach(r => { r.style.animation = 'none'; });
+  }
+
+  /* ─── UPDATE RING PROGRESS ─── */
+  function updateRingProgress(fraction) {
+    // fraction 0..1 of phase completion
+    const offset = RING_CIRC - (RING_CIRC * fraction);
+    ringProgress.style.strokeDashoffset = offset;
+  }
+
+  /* ─── FORMAT TIME ─── */
+  function fmtTime(s) {
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60);
+    return m > 0 ? `${m}:${String(sec).padStart(2,'0')} remaining` : `${sec}s remaining`;
+  }
+
+  /* ─── TICK ─── */
+  function tick(timestamp) {
+    if (state.status !== 'running') return;
+
+    if (!state.lastTick) state.lastTick = timestamp;
+    const delta = (timestamp - state.lastTick) / 1000; // seconds
+    state.lastTick = timestamp;
+
+    const preset   = PRESETS[state.presetIdx];
+    const duration = DURATIONS[state.durationIdx].seconds;
+    const phases   = preset.phases;
+    const phase    = phases[state.phaseIdx];
+
+    state.phaseElapsed   += delta;
+    state.sessionElapsed += delta;
+
+    // Countdown label
+    const remaining = Math.max(0, phase.duration - state.phaseElapsed);
+    phaseCountdown.textContent = remaining > 0.5
+      ? Math.ceil(remaining) + 's'
+      : '';
+
+    // Phase ring progress
+    const phaseFraction = Math.min(state.phaseElapsed / phase.duration, 1);
+    updateRingProgress(phaseFraction);
+
+    // Session progress bar
+    const sessionFraction = Math.min(state.sessionElapsed / duration, 1);
+    sessionFill.style.width = (sessionFraction * 100) + '%';
+    sessionFill.parentElement.setAttribute('aria-valuenow', Math.round(sessionFraction * 100));
+    sessionRemain.textContent = fmtTime(Math.max(0, duration - state.sessionElapsed));
+
+    // Advance phase?
+    if (state.phaseElapsed >= phase.duration) {
+      state.phaseElapsed = 0;
+      state.phaseIdx     = (state.phaseIdx + 1) % phases.length;
+      if (state.phaseIdx === 0) state.cycleCount++;
+      applyPhase(phases[state.phaseIdx]);
+    }
+
+    // Session complete?
+    if (state.sessionElapsed >= duration) {
+      completeSession();
+      return;
+    }
+
+    state.raf = requestAnimationFrame(tick);
+  }
+
+  /* ─── SESSION CONTROLS ─── */
+  function startSession() {
+    state.status        = 'running';
+    state.phaseIdx      = 0;
+    state.phaseElapsed  = 0;
+    state.sessionElapsed= 0;
+    state.cycleCount    = 0;
+    state.lastTick      = null;
+
+    ringOuter.classList.add('active');
+    btnStart.classList.add('hidden');
+    btnPause.classList.remove('hidden');
+    btnStop.classList.remove('hidden');
+
+    // Disable selectors during session
+    presetGrid.querySelectorAll('.preset-btn').forEach(b => b.setAttribute('aria-disabled','true'));
+    durationPills.querySelectorAll('.duration-pill').forEach(b => b.setAttribute('aria-disabled','true'));
+
+    const preset = PRESETS[state.presetIdx];
+    applyPhase(preset.phases[0]);
+
+    sessionFill.style.width = '0%';
+    sessionRemain.textContent = fmtTime(DURATIONS[state.durationIdx].seconds);
+
+    state.raf = requestAnimationFrame(tick);
+  }
+
+  function pauseSession() {
+    if (state.status === 'running') {
+      state.status = 'paused';
+      cancelAnimationFrame(state.raf);
+      stopRipples();
+      btnPause.textContent = 'Resume';
+      phaseLabel.style.opacity = '0.5';
+    } else if (state.status === 'paused') {
+      state.status = 'running';
+      state.lastTick = null;
+      btnPause.textContent = 'Pause';
+      phaseLabel.style.opacity = '1';
+      const preset = PRESETS[state.presetIdx];
+      const phase  = preset.phases[state.phaseIdx];
+      if (phase.type === 'inhale' || phase.type === 'inhale2') startRipples();
+      state.raf = requestAnimationFrame(tick);
+    }
+  }
+
+  function stopSession() {
+    cancelAnimationFrame(state.raf);
+    stopRipples();
+    resetUI();
+  }
+
+  function completeSession() {
+    cancelAnimationFrame(state.raf);
+    stopRipples();
+
+    // Save to history
+    saveHistory();
+
+    // Show completion
+    completionSub.textContent =
+      `${PRESETS[state.presetIdx].name} · ${DURATIONS[state.durationIdx].label} · ${state.cycleCount} cycle${state.cycleCount !== 1 ? 's' : ''}`;
+    completionOverlay.classList.add('show');
+    fireBurst();
+
+    renderHistory();
+  }
+
+  function resetUI() {
+    state.status = 'idle';
+    state.phaseIdx = 0;
+    state.phaseElapsed = 0;
+    state.sessionElapsed = 0;
+
+    ringOuter.classList.remove('active');
+    btnStart.classList.remove('hidden');
+    btnPause.classList.add('hidden');
+    btnStop.classList.add('hidden');
+    btnPause.textContent = 'Pause';
+    phaseLabel.textContent = '—';
+    phaseLabel.style.opacity = '1';
+    phaseCountdown.textContent = '';
+    sessionFill.style.width = '0%';
+    sessionRemain.textContent = '';
+    updateRingProgress(0);
+    setOrbSize(ORB_MIN);
+    breathOrb.classList.remove('orb-inhale', 'orb-hold', 'orb-exhale');
+
+    presetGrid.querySelectorAll('.preset-btn').forEach(b => b.removeAttribute('aria-disabled'));
+    durationPills.querySelectorAll('.duration-pill').forEach(b => b.removeAttribute('aria-disabled'));
+  }
+
+  /* ─── BURST PARTICLES ─── */
+  function fireBurst() {
+    burstContainer.innerHTML = '';
+    const colors = ['#A8C5B5','#7A9E8E','#8098B0','#C4D8CC','#B0C8D8'];
+    for (let i = 0; i < 28; i++) {
+      const p = document.createElement('div');
+      p.className = 'burst-particle';
+      const size = 6 + Math.random() * 10;
+      const angle = (i / 28) * 360 + Math.random() * 10;
+      const dist  = 140 + Math.random() * 120;
+      const tx = Math.cos(angle * Math.PI / 180) * dist + 'px';
+      const ty = Math.sin(angle * Math.PI / 180) * dist + 'px';
+      Object.assign(p.style, {
+        width:  size + 'px',
+        height: size + 'px',
+        top:  '50%',
+        left: '50%',
+        marginTop:  (-size/2) + 'px',
+        marginLeft: (-size/2) + 'px',
+        background: colors[i % colors.length],
+        '--tx': tx,
+        '--ty': ty,
+        animationDelay: (i * 0.025) + 's',
+        animationDuration: (0.9 + Math.random() * 0.5) + 's',
+      });
+      burstContainer.appendChild(p);
+    }
+  }
+
+  /* ─── HISTORY ─── */
+  function loadHistory() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveHistory() {
+    const history = loadHistory();
+    history.unshift({
+      preset:   PRESETS[state.presetIdx].name,
+      duration: DURATIONS[state.durationIdx].label,
+      cycles:   state.cycleCount,
+      date:     new Date().toISOString(),
+    });
+    const trimmed = history.slice(0, MAX_HISTORY);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+    } catch (e) {
+      console.error('Could not save history:', e);
+    }
+  }
+
+  function renderHistory() {
+    const history = loadHistory();
+    historyList.innerHTML = '';
+
+    if (history.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'history-empty';
+      empty.textContent = 'No sessions yet — complete your first breath.';
+      historyList.appendChild(empty);
+      return;
+    }
+
+    history.forEach((item, i) => {
+      const el = document.createElement('div');
+      el.className = 'history-item';
+      el.style.animationDelay = (i * 0.04) + 's';
+
+      const date = new Date(item.date);
+      const dateStr = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+        + ' · ' + date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+
+      const left = document.createElement('div');
+      left.className = 'history-left';
+
+      const presetEl = document.createElement('div');
+      presetEl.className = 'history-preset';
+      presetEl.textContent = item.preset;
+
+      const dateEl = document.createElement('div');
+      dateEl.className = 'history-date';
+      dateEl.textContent = dateStr;
+
+      left.appendChild(presetEl);
+      left.appendChild(dateEl);
+
+      const right = document.createElement('div');
+      right.className = 'history-right';
+
+      const durationEl = document.createElement('div');
+      durationEl.className = 'history-duration';
+      durationEl.textContent = item.duration;
+
+      const cyclesEl = document.createElement('div');
+      cyclesEl.className = 'history-cycles';
+      cyclesEl.textContent = item.cycles + ' cycle' + (item.cycles !== 1 ? 's' : '');
+
+      right.appendChild(durationEl);
+      right.appendChild(cyclesEl);
+
+      el.appendChild(left);
+      el.appendChild(right);
+
+      historyList.appendChild(el);
+    });
+  }
+
+  /* ─── EVENT LISTENERS ─── */
+  btnStart.addEventListener('click', startSession);
+  btnPause.addEventListener('click', pauseSession);
+  btnStop.addEventListener('click',  stopSession);
+  btnDone.addEventListener('click', () => {
+    completionOverlay.classList.remove('show');
+    resetUI();
+  });
+
+  /* Keyboard: Space to start/pause, Escape to stop */
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'BUTTON') return; // let buttons handle themselves
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (state.status === 'idle') startSession();
+      else pauseSession();
+    } else if (e.code === 'Escape' && state.status !== 'idle') {
+      stopSession();
+    }
+  });
+
+  /* ─── INIT ─── */
+  renderPresets();
+  renderDurations();
+  setOrbSize(ORB_MIN);
+  renderHistory();
+
+})();
+</script>
+</body>
+</html>
